@@ -1,10 +1,12 @@
 
-const CACHE_NAME = "boletim-inteligente-v1";
+const CACHE_NAME = "boletim-inteligente-v2";
 
 const FILES = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./boletim-icon-192.png",
+  "./boletim-icon-512.png"
 ];
 
 self.addEventListener("install", event => {
@@ -25,10 +27,8 @@ self.addEventListener("activate", event => {
           .filter(key => key !== CACHE_NAME)
           .map(key => caches.delete(key))
       );
-    })
+    }).then(() => self.clients.claim())
   );
-
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", event => {
