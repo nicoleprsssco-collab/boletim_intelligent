@@ -1,0 +1,726 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu Boletim — Boletim inteligente</title>
+
+<style>
+:root{
+ --bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e1e6ef;
+ --blue:#2457C5;--green:#16834a;--greenbg:#e7f7ee;
+ --orange:#F07818;--orangebg:#fff2dc;--red:#C62828;--redbg:#FFCCCC;
+ --rtbg:#e8f1ff;--rfbg:#ffebeb;--bothbg:#f1e8ff;--councilbg:#FFAD80;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#202d72,#4357d8);color:#fff;padding:24px 18px}
+.wrap{max-width:1400px;margin:auto;padding:0 15px}
+h1{font-size:clamp(24px,4vw,34px);margin:0 0 5px}
+header p{margin:0;color:#e1e6ff}
+main{padding:18px 0 45px}
+
+.dashboard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px;box-shadow:0 5px 16px #1c2b4a08}
+.dashboard-head{margin-bottom:12px}
+.dashboard-head h2{font-size:18px;margin:0}
+.dashboard-head p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.panel-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.panel-card{border:1px solid var(--line);border-radius:11px;padding:11px;min-width:0}
+.panel-card.rt{background:var(--rtbg);border-color:#d6e5ff}
+.panel-card.rf{background:var(--rfbg);border-color:#f5d5d5}
+.panel-card.both{background:var(--bothbg);border-color:#e4d5fb}
+.panel-card.council{background:var(--councilbg);border-color:#FFAD80}
+.panel-card.approved{background:var(--greenbg);border-color:#bfe8cf}
+.panel-title{font-size:13px;font-weight:800;color:#172033;margin:0 0 4px}
+.panel-count{font-size:24px;line-height:1.1;font-weight:850;color:#172033;margin-bottom:7px}
+.panel-card.rt .panel-title,.panel-card.rt .panel-count{color:var(--blue)}
+.panel-card.rf .panel-title,.panel-card.rf .panel-count{color:var(--red)}
+.panel-card.council .panel-title,.panel-card.council .panel-count{color:#8A3D00}
+.panel-card.approved .panel-title,.panel-card.approved .panel-count{color:var(--green)}
+.panel-subjects{font-size:12px;color:#30394b;overflow-wrap:anywhere}
+.panel-subjects div+div{margin-top:3px}
+.panel-empty{color:#7a8495}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tab,.action{border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink)}
+.tab.active,.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+section{margin-top:14px}
+.section-title{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0 9px}
+.section-title h2{margin:0;font-size:21px}
+.section-title p{margin:3px 0 0;color:var(--muted);font-size:12px}
+
+.table-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px #1c2b4a0d;max-width:100%}
+table{border-collapse:separate;border-spacing:0;min-width:100%;width:max-content;font-size:12px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap;background:#fff}
+thead th{background:#eef1fb;color:#303b68;font-weight:800;position:sticky;top:0;z-index:2}
+thead tr:first-child th{background:#dfe5fb;font-size:12px}
+th.subject,td.subject{position:sticky;left:0;z-index:3;text-align:left;min-width:145px;max-width:180px;background:#f8f9fd;font-weight:800}
+thead th.subject{z-index:4;background:#dfe5fb}
+
+td input{width:54px;max-width:100%;padding:7px 3px;border:1px solid #d7deea;border-radius:6px;text-align:center;font:inherit;font-size:12px;color:var(--ink);background:#fff}
+td input:focus{outline:2px solid #9aa8ff;border-color:var(--blue)}
+td input.low{color:var(--red);border-color:#e8a1a1;background:#fff6f6}
+td input.high{color:var(--green)}
+td input:disabled{background:#edf0f5;color:#98a1b2;border-color:#e1e5ec;cursor:not-allowed;opacity:1}
+
+.mean{font-weight:850}
+.mean.good{color:var(--green)}
+.mean.low{color:var(--orange)}
+.trim-mean{font-weight:850}
+.trim-mean.good{color:var(--green)!important}
+.trim-mean.low{color:var(--red)!important}
+.annual-good{color:var(--blue)!important}
+.annual-low{color:var(--orange)!important}
+
+.status{display:inline-block;padding:4px 7px;border-radius:6px;font-weight:850;font-size:10px}
+.ok{background:var(--greenbg);color:var(--green)}
+.bad{background:var(--redbg);color:var(--red)!important}
+.rt-status{background:var(--rtbg);color:var(--blue)}
+.both-status{background:var(--bothbg);color:#111827}
+.failed{background:var(--councilbg);color:#8A3D00}
+.neutral{background:#eef1f6;color:#536078}
+.advice{font-size:11px;color:#536078;white-space:normal;min-width:170px;max-width:230px;text-align:left}
+.hidden{display:none!important}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+
+@media(max-width:1000px){.panel-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.panel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .wrap{padding:0 10px}
+ .panel-grid{gap:7px}
+ .panel-card{padding:9px 7px}
+ .panel-title{font-size:12px}
+ .panel-count{font-size:21px}
+ .panel-subjects{font-size:11px}
+ th.subject,td.subject{min-width:120px}
+ td input{width:49px}
+}
+@media print{
+ header{background:#fff;color:#111;padding:10px 0}
+ header p,.tabs,.actions,.dashboard{display:none}
+ .wrap{max-width:none;padding:0}
+ body{background:#fff}
+ .table-wrap{overflow:visible;box-shadow:none;border:0}
+ table{font-size:9px}
+ th,td{padding:4px}
+ td input{border:0;width:36px;padding:2px}
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="wrap">
+  <h1>Boletim inteligente</h1>
+  <p>Acompanhe suas notas e recuperações por matéria.</p>
+ </div>
+</header>
+
+<main class="wrap">
+
+<div class="dashboard" aria-live="polite">
+ <div class="dashboard-head">
+  <h2>Boletim inteligente</h2>
+  <p>Resumo automático das matérias aprovadas, em recuperação e em Conselho de Classe.</p>
+ </div>
+
+ <div class="panel-grid">
+  <div class="panel-card rt">
+   <div class="panel-title">RT</div>
+   <div class="panel-count" id="rtCount">0</div>
+   <div class="panel-subjects" id="rtSubjects"><span class="panel-empty">Nenhuma matéria</span></div>
+  </div>
+
+  <div class="panel-card rf">
+   <div class="panel-title">RF</div>
+   <div class="panel-count" id="rfCount">0</div>
+   <div class="panel-subjects" id="rfSubjects"><span class="panel-empty">Nenhuma matéria</span></div>
+  </div>
+
+  <div class="panel-card both">
+   <div class="panel-title">RT + RF</div>
+   <div class="panel-count" id="bothCount">0</div>
+   <div class="panel-subjects" id="bothSubjects"><span class="panel-empty">Nenhuma matéria</span></div>
+  </div>
+
+  <div class="panel-card council">
+   <div class="panel-title">CONSELHO DE CLASSE</div>
+   <div class="panel-count" id="councilCount">0</div>
+   <div class="panel-subjects" id="councilSubjects"><span class="panel-empty">Nenhuma matéria</span></div>
+  </div>
+
+  <div class="panel-card approved">
+   <div class="panel-title">APROVADAS</div>
+   <div class="panel-count" id="approvedCount">0</div>
+   <div class="panel-subjects" id="approvedSubjects"><span class="panel-empty">Nenhuma matéria</span></div>
+  </div>
+ </div>
+</div>
+
+<div class="tabs">
+ <button class="tab active" data-tab="basic">Básicas</button>
+ <button class="tab" data-tab="tech1">Técnicas — 1º semestre</button>
+ <button class="tab" data-tab="tech2">Técnicas — 2º semestre</button>
+</div>
+
+<section id="basic">
+ <div class="section-title">
+  <div>
+   <h2>Matérias básicas</h2>
+   <p>Uma linha por matéria; role para o lado para ver todas as provas.</p>
+  </div>
+ </div>
+ <div class="table-wrap"><table id="basicTable"></table></div>
+</section>
+
+<section id="tech1" class="hidden">
+ <div class="section-title">
+  <div>
+   <h2>Matérias técnicas — 1º semestre</h2>
+   <p>Uma linha por matéria, com P1, P2, RT e RF.</p>
+  </div>
+ </div>
+ <div class="table-wrap"><table id="tech1Table"></table></div>
+</section>
+
+<section id="tech2" class="hidden">
+ <div class="section-title">
+  <div>
+   <h2>Matérias técnicas — 2º semestre</h2>
+   <p>Uma linha por matéria, com P1, P2, RT e RF.</p>
+  </div>
+ </div>
+ <div class="table-wrap"><table id="tech2Table"></table></div>
+</section>
+
+<div class="actions">
+ <button class="action" id="reset">Limpar todas as notas</button>
+ <button class="action primary" onclick="window.print()">Imprimir / salvar em PDF</button>
+</div>
+
+<div class="hint">
+As notas são salvas automaticamente neste navegador e neste aparelho. Todas as notas devem ser digitadas de 0 a 10. Campos vazios contam como zero. A média anual das matérias básicas é calculada pela média das três médias trimestrais definitivas, sem projeção.
+</div>
+
+</main>
+
+<script>
+const basics=[
+ 'Gramática','Redação','Interpretação Textual','Álgebra',
+ 'Geometria','Física','Biologia','Química','Filosofia',
+ 'Sociologia','Literatura','Artes','Inglês','Ed. Física',
+ 'Geografia','História'
+];
+
+const tech1=['LBD','DW-I','ILR','AI-1','PM'];
+const tech2=['DSE-I','DW-II','IPF','LRR','PDM-I'];
+
+const KEY='meuBoletimTabelaV2';
+let data={};
+let activeTab='basic';
+
+try{
+ data=JSON.parse(localStorage.getItem(KEY)||'{}')||{};
+}catch(e){
+ data={};
+}
+
+const slug=s=>s.normalize('NFD')
+ .replace(/[\u0300-\u036f]/g,'')
+ .replace(/[^a-z0-9]+/gi,'_');
+
+const kBasic=n=>'b_'+slug(n);
+const kTech=n=>'t_'+slug(n);
+
+const val=(k,f)=>{
+ let v=data[k]?.[f];
+ return v===''||v===undefined||v===null?null:Number(v);
+};
+
+/* ARREDONDAMENTO NORMAL: UMA CASA DECIMAL */
+const round1=n=>{
+ if(n===null||!Number.isFinite(n))return null;
+ return Math.round((n+Number.EPSILON)*10)/10;
+};
+
+/* AS PRÓXIMAS OPERAÇÕES UTILIZAM O VALOR ARREDONDADO */
+const avg=(a,b)=>
+ a===null||b===null?null:round1((a+b)/2);
+
+const apply=(base,r)=>{
+ if(base===null)return null;
+ return r!==null&&r>base
+  ?round1((base+r)/2)
+  :base;
+};
+
+const f=(n)=>{
+ if(n===null||!Number.isFinite(n))return '—';
+ return round1(n).toFixed(1).replace('.',',');
+};
+
+const meanClass=n=>n===null?'':n>=6?'good':'low';
+
+const status=(txt,c)=>
+ `<span class="status ${c}">${txt}</span>`;
+
+function input(k,field,label,locked=false){
+ let v=data[k]?.[field]??'';
+ return `<input type="number" min="0" max="10" step="0.01"
+ inputmode="decimal" aria-label="${label}"
+ title="${locked?'Bloqueada: a média já alcançou 6,0':label}"
+ data-k="${k}" data-f="${field}"
+ value="${v}" placeholder="—" ${locked?'disabled':''}>`;
+}
+
+function tdMean(n,annual=false){
+ const cls=n===null?'':annual
+  ?(n>=6?'annual-good':'annual-low')
+  :meanClass(n);
+
+ return `<td class="mean ${cls}">${f(n)}</td>`;
+}
+
+function tdTrimMean(n){
+ return `<td class="mean trim-mean ${n===null?'':n>=6?'good':'low'}">${f(n)}</td>`;
+}
+
+/* MATÉRIAS BÁSICAS */
+function basicInfo(name){
+ const k=kBasic(name);
+ const trims=[];
+ const pendingRT=[];
+
+ let complete=true;
+ let hasAnyGrade=false;
+ let closedCount=0;
+ let sumClosed=0;
+
+ for(let t=1;t<=3;t++){
+
+  const p1=val(k,`t${t}p1`);
+  const p2=val(k,`t${t}p2`);
+  const rt=val(k,`t${t}rt`);
+
+  const m=avg(p1,p2);
+
+  const hasTrimesterInput=
+   p1!==null||p2!==null||rt!==null;
+
+  if(hasTrimesterInput)hasAnyGrade=true;
+
+  const actualAfter=apply(m,rt);
+
+  const actualClosed=
+   m!==null&&(m>=6||rt!==null);
+
+  if(actualClosed){
+   closedCount++;
+   sumClosed+=actualAfter??0;
+  }else{
+   complete=false;
+  }
+
+  if(m!==null&&m<6&&rt===null){
+   pendingRT.push(t);
+  }
+
+  trims.push({
+   actual:actualAfter,
+   base:m,
+   closed:actualClosed
+  });
+ }
+
+ /* ÚNICA FÓRMULA DA MÉDIA ANUAL:
+    MÉDIA DAS TRÊS MÉDIAS TRIMESTRAIS DEFINITIVAS */
+
+ const annual=complete&&closedCount===3
+  ?round1(sumClosed/3)
+  :null;
+
+ const rf=val(k,'rf');
+
+ const final=annual===null
+  ?null
+  :apply(annual,rf);
+
+ let category=null;
+ let approved=false;
+ let stat=status('EM ANDAMENTO','neutral');
+ let advice='Aguardando o lançamento das primeiras notas.';
+
+ if(hasAnyGrade){
+
+  if(complete&&annual!==null){
+
+   if(annual>=6){
+    approved=true;
+    stat=status('APROVADA','ok');
+    advice=`Aprovada! Média anual ${f(annual)}.`;
+   }
+
+   else if(annual<2){
+    category='COUNCIL';
+    stat=status('CONSELHO DE CLASSE','failed');
+    advice=`Mesmo com 10,0 na RF, a média máxima seria ${f(round1((annual+10)/2))}. Encaminhamento para CONSELHO DE CLASSE.`;
+   }
+
+   else if(rf===null){
+    category='RF';
+    stat=status('RF','bad');
+    advice=`Para chegar a 6,0 na RF: tire ${f(12-annual)}.`;
+   }
+
+   else if(final>=6){
+    approved=true;
+    stat=status('APROVADA','ok');
+    advice=`Aprovada após RF: ${f(final)}.`;
+   }
+
+   else{
+    category='COUNCIL';
+    stat=status('CONSELHO DE CLASSE','failed');
+    advice=`Após concluir a RF, a média ficou em ${f(final)}. Encaminhamento para CONSELHO DE CLASSE.`;
+   }
+
+  }else if(pendingRT.length){
+
+   category='RT';
+   stat=status('RT','rt-status');
+   advice=`Média abaixo de 6,0: precisa de RT no(s) ${pendingRT.join(', ')}º trimestre(s).`;
+
+  }else{
+   advice='Aguardando o fechamento dos três trimestres.';
+  }
+ }
+
+ return {
+  k,trims,complete,annual,rf,final,
+  category,approved,stat,advice,hasAnyGrade
+ };
+}
+
+function basicRow(name){
+ const x=basicInfo(name);
+ const {k,complete,annual,rf,final,stat,advice}=x;
+
+ let cells='';
+
+ for(let t=1;t<=3;t++){
+
+  const p1=val(k,`t${t}p1`);
+  const p2=val(k,`t${t}p2`);
+  const rt=val(k,`t${t}rt`);
+  const m=avg(p1,p2);
+
+  cells+=`
+  <td>${input(k,`t${t}p1`,`${name} ${t}º tri P1`)}</td>
+  <td>${input(k,`t${t}p2`,`${name} ${t}º tri P2`)}</td>
+  <td>${input(k,`t${t}rt`,`${name} ${t}º tri RT`,m!==null&&m>=6)}</td>
+  ${tdTrimMean(apply(m,rt))}
+  `;
+ }
+
+ cells+=`
+ <td>${input(k,'rf',name+' RF',annual!==null&&annual>=6)}</td>
+ ${tdMean(annual,true)}
+ ${tdMean(final,true)}
+ <td>${stat}</td>
+ <td class="advice">${advice}</td>
+ `;
+
+ return `<tr><td class="subject">${name}</td>${cells}</tr>`;
+}
+
+/* MATÉRIAS TÉCNICAS */
+function techInfo(name){
+ const k=kTech(name);
+
+ const p1=val(k,'p1');
+ const p2=val(k,'p2');
+ const rt=val(k,'rt');
+ const rf=val(k,'rf');
+
+ const hasAnyGrade=p1!==null||p2!==null;
+ const complete=p1!==null&&p2!==null;
+
+ const m=complete?avg(p1,p2):null;
+
+ const afterRT=apply(m,rt);
+ const final=apply(afterRT,rf);
+
+ const maxAfterRT=m===null?null:apply(m,10);
+
+ let category=null;
+ let approved=false;
+ let stat=status('EM ANDAMENTO','neutral');
+ let advice='Aguardando o lançamento das notas.';
+
+ if(!complete){
+
+  if(hasAnyGrade){
+   advice='Aguardando a outra prova para calcular a média.';
+  }
+
+ }else if(m>=6){
+
+  approved=true;
+  stat=status('APROVADA','ok');
+  advice=`Média ${f(m)}: já alcançou 6,0.`;
+
+ }else if(rt===null){
+
+  if(maxAfterRT<6){
+   category='BOTH';
+   stat=status('RT + RF','both-status');
+   advice=`Mesmo com 10,0 na RT, a média seria ${f(maxAfterRT)}. Também poderá precisar de RF.`;
+  }else{
+   category='RT';
+   stat=status('RT','rt-status');
+   advice=`Para chegar a 6,0 após RT: tire ${f(12-m)}.`;
+  }
+
+ }else if(afterRT>=6){
+
+  approved=true;
+  stat=status('APROVADA','ok');
+  advice=`Aprovada após RT: ${f(afterRT)}.`;
+
+ }else if(rf===null){
+
+  category='RF';
+  stat=status('RF','bad');
+  advice=`RT concluída. Para chegar a 6,0 na RF: tire ${f(12-afterRT)}.`;
+
+ }else if(final>=6){
+
+  approved=true;
+  stat=status('APROVADA','ok');
+  advice=`Aprovada após RF: ${f(final)}.`;
+
+ }else{
+
+  category='COUNCIL';
+  stat=status('CONSELHO DE CLASSE','failed');
+  advice=`RT e RF concluídas. Média final ${f(final)}. Encaminhamento para CONSELHO DE CLASSE.`;
+ }
+
+ return {
+  k,p1,p2,m,rt,rf,afterRT,final,
+  category,approved,stat,advice,
+  hasAnyGrade,complete
+ };
+}
+
+function techRow(name){
+ const x=techInfo(name);
+
+ const shownM=tdTrimMean(x.m);
+ const shownAfter=tdTrimMean(x.afterRT);
+
+ const lockRT=
+  x.p1!==null&&
+  x.p2!==null&&
+  avg(x.p1,x.p2)>=6;
+
+ return `
+ <tr>
+  <td class="subject">${name}</td>
+  <td>${input(x.k,'p1',name+' P1')}</td>
+  <td>${input(x.k,'p2',name+' P2')}</td>
+  ${shownM}
+  <td>${input(x.k,'rt',name+' RT',lockRT)}</td>
+  ${shownAfter}
+  <td>${input(x.k,'rf',name+' RF',x.afterRT!==null&&x.afterRT>=6)}</td>
+  ${tdMean(x.final,true)}
+  <td>${x.stat}</td>
+  <td class="advice">${x.advice}</td>
+ </tr>
+ `;
+}
+
+/* PAINEL DE APROVAÇÃO */
+function updateDashboard(scope=activeTab){
+
+ const groups={
+  RT:[],
+  RF:[],
+  BOTH:[],
+  COUNCIL:[],
+  APPROVED:[]
+ };
+
+ if(scope==='basic'){
+
+  basics.forEach(name=>{
+   const x=basicInfo(name);
+
+   if(x.category)groups[x.category].push(name);
+   if(x.approved)groups.APPROVED.push(name);
+  });
+
+ }else if(scope==='tech1'){
+
+  tech1.forEach(name=>{
+   const x=techInfo(name);
+   const label=`${name} (1º sem.)`;
+
+   if(x.category)groups[x.category].push(label);
+   if(x.approved)groups.APPROVED.push(label);
+  });
+
+ }else if(scope==='tech2'){
+
+  tech2.forEach(name=>{
+   const x=techInfo(name);
+   const label=`${name} (2º sem.)`;
+
+   if(x.category)groups[x.category].push(label);
+   if(x.approved)groups.APPROVED.push(label);
+  });
+ }
+
+ const entries=[
+  ['RT','rtCount','rtSubjects'],
+  ['RF','rfCount','rfSubjects'],
+  ['BOTH','bothCount','bothSubjects'],
+  ['COUNCIL','councilCount','councilSubjects'],
+  ['APPROVED','approvedCount','approvedSubjects']
+ ];
+
+ entries.forEach(([key,countId,subjectsId])=>{
+
+  document.getElementById(countId).textContent=
+   groups[key].length;
+
+  document.getElementById(subjectsId).innerHTML=
+   groups[key].length
+    ?groups[key].map(n=>`<div>• ${n}</div>`).join('')
+    :'<span class="panel-empty">Nenhuma matéria</span>';
+ });
+}
+
+/* RENDERIZAÇÃO */
+function render(){
+
+ let h=`
+ <thead>
+ <tr>
+  <th class="subject" rowspan="2">Matéria</th>
+  <th colspan="4">1º trimestre</th>
+  <th colspan="4">2º trimestre</th>
+  <th colspan="4">3º trimestre</th>
+  <th colspan="5">Fechamento anual</th>
+ </tr>
+ <tr>
+ `;
+
+ for(let i=0;i<3;i++){
+  h+='<th>P1</th><th>P2</th><th>RT</th><th>Média</th>';
+ }
+
+ h+=`
+ <th>RF</th>
+ <th>Média anual</th>
+ <th>Média final</th>
+ <th>Situação</th>
+ <th>Quanto falta / observação</th>
+ </tr>
+ </thead>
+ <tbody>${basics.map(basicRow).join('')}</tbody>
+ `;
+
+ document.getElementById('basicTable').innerHTML=h;
+
+ const th=`
+ <thead>
+ <tr>
+  <th class="subject">Matéria</th>
+  <th>P1</th>
+  <th>P2</th>
+  <th>Média P1/P2</th>
+  <th>RT</th>
+  <th>Média após RT</th>
+  <th>RF</th>
+  <th>Média final</th>
+  <th>Situação</th>
+  <th>Quanto falta / observação</th>
+ </tr>
+ </thead>
+ <tbody>
+ `;
+
+ document.getElementById('tech1Table').innerHTML=
+  th+tech1.map(techRow).join('')+'</tbody>';
+
+ document.getElementById('tech2Table').innerHTML=
+  th+tech2.map(techRow).join('')+'</tbody>';
+
+ document.querySelectorAll('input[data-k]').forEach(el=>{
+
+  if(el.value!==''&&Number(el.value)>10){
+   el.value='10';
+  }
+
+  const n=el.value===''?null:Number(el.value);
+
+  el.classList.toggle('low',n!==null&&n<6);
+  el.classList.toggle('high',n!==null&&n>=6);
+
+  el.addEventListener('change',()=>{
+
+   const raw=el.value;
+
+   const x=raw===''?'':Math.max(0,Math.min(10,Number(raw)));
+
+   data[el.dataset.k]=data[el.dataset.k]||{};
+   data[el.dataset.k][el.dataset.f]=x;
+
+   localStorage.setItem(KEY,JSON.stringify(data));
+
+   render();
+  });
+ });
+
+ updateDashboard(activeTab);
+}
+
+/* ABAS */
+document.querySelectorAll('.tab').forEach(b=>{
+
+ b.addEventListener('click',()=>{
+
+  activeTab=b.dataset.tab;
+
+  document.querySelectorAll('.tab').forEach(x=>
+   x.classList.toggle('active',x===b)
+  );
+
+  ['basic','tech1','tech2'].forEach(id=>{
+   document.getElementById(id).classList.toggle(
+    'hidden',id!==activeTab
+   );
+  });
+
+  updateDashboard(activeTab);
+ });
+});
+
+/* LIMPAR NOTAS */
+document.getElementById('reset').addEventListener('click',()=>{
+
+ if(confirm('Apagar todas as notas salvas?')){
+  data={};
+  localStorage.removeItem(KEY);
+  render();
+ }
+});
+
+render();
+</script>
+</body>
+</html>
